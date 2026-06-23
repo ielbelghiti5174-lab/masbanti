@@ -1,0 +1,4 @@
+-- Migration documentaire : les migrations effectives sont idempotentes dans models/database.py
+-- Tables ajoutées : pressings, catalog_items, zones
+-- Colonnes ajoutées : pressing_id sur users/orders/order_items/history/operations/settings
+-- Colonnes commandes : zone_id, archived, cancelled, cancel_reason
