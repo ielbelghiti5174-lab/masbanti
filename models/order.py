@@ -338,6 +338,29 @@ class Order:
             conn.close()
 
     @staticmethod
+    def by_service_type(pressing_id):
+        """Répartition des commandes par type de service (lavage, repassage, ...)."""
+        conn = get_db()
+        try:
+            rows = Order._all(conn, f'''
+                SELECT COALESCE(service_type, 'autre') service_type, COUNT(*) count
+                FROM orders
+                WHERE pressing_id={P} AND COALESCE(archived,0)=0
+                GROUP BY COALESCE(service_type, 'autre')
+                ORDER BY count DESC
+            ''', (pressing_id,))
+            return [
+                {
+                    'service_type': r['service_type'],
+                    'label': SERVICE_TYPES.get(r['service_type'], r['service_type']),
+                    'count': r['count']
+                }
+                for r in rows
+            ]
+        finally:
+            conn.close()
+
+    @staticmethod
     def evolution(pressing_id):
         """Évolution du nombre de commandes créées, agrégée jour / semaine / mois.
         Calculée en Python à partir de created_at pour rester compatible SQLite/Postgres,

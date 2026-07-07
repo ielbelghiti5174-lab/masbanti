@@ -88,7 +88,7 @@ const TRANSLATIONS = {
     total_articles: 'Total articles', out_of_stock: 'Articles indisponibles',
     total_users: 'Utilisateurs', evolution_title: 'Évolution des commandes',
     evo_daily: 'Par jour (14 derniers jours)', evo_weekly: 'Par semaine (8 dernières semaines)',
-    evo_monthly: 'Par mois (12 derniers mois)', status_distribution: 'Répartition des commandes par statut',
+    evo_monthly: 'Par mois (12 derniers mois)', status_distribution: 'Répartition des commandes par type de service',
     revenue_chart: "Chiffre d'affaires", orders_count: 'Nombre de commandes',
   },
   ar: {
@@ -171,7 +171,7 @@ const TRANSLATIONS = {
     total_articles: 'إجمالي المقالات', out_of_stock: 'مقالات غير متوفرة',
     total_users: 'المستخدمون', evolution_title: 'تطور الطلبات',
     evo_daily: 'يومياً (آخر 14 يوماً)', evo_weekly: 'أسبوعياً (آخر 8 أسابيع)',
-    evo_monthly: 'شهرياً (آخر 12 شهراً)', status_distribution: 'توزيع الطلبات حسب الحالة',
+    evo_monthly: 'شهرياً (آخر 12 شهراً)', status_distribution: 'توزيع الطلبات حسب نوع الخدمة',
     revenue_chart: 'رقم الأعمال', orders_count: 'عدد الطلبات',
   }
 };
@@ -423,9 +423,6 @@ async function loadDashboard() {
     $('statAlert90').textContent = d.alerts_90 || 0;
     $('statRevDay').textContent = money(d.revenue_today);
     $('statRevMonth').textContent = money(d.revenue_month);
-    $('statCatalogTotal').textContent = d.catalog_total || 0;
-    $('statCatalogOut').textContent = d.catalog_out_of_stock || 0;
-    $('statUsersTotal').textContent = d.users_total || 0;
     // Alert banners
     const banners = $('alertBanners');
     let html = '';
@@ -475,8 +472,10 @@ function renderStatusChart() {
   const ctx = $('statusChart');
   if (!ctx) return;
   const d = dashboardData;
-  const labels = [t('received'), t('in_progress'), t('washed'), t('ironed'), t('ready'), t('completed'), t('cancelled')];
-  const values = [d.received || 0, d.in_progress || 0, d.washed || 0, d.ironed || 0, d.ready || 0, d.completed || 0, d.cancelled || 0];
+  const rows = d.by_service_type || [];
+  const palette = [c.info, c.warn, '#1D4ED8', '#3730A3', c.ok, '#059669', c.danger, '#8B5CF6'];
+  const labels = rows.map(r => r.label);
+  const values = rows.map(r => r.count);
   destroyChart('status');
   _charts.status = new Chart(ctx, {
     type: 'doughnut',
@@ -484,7 +483,7 @@ function renderStatusChart() {
       labels,
       datasets: [{
         data: values,
-        backgroundColor: [c.info, c.warn, '#1D4ED8', '#3730A3', c.ok, '#059669', c.danger],
+        backgroundColor: rows.map((_, i) => palette[i % palette.length]),
         borderWidth: 0,
       }]
     },

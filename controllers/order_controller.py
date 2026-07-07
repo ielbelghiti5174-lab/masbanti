@@ -40,6 +40,7 @@ def dashboard():
     data = Order.stats(pid())
     data['validated'] = data.get('completed', 0)
     data['evolution'] = Order.evolution(pid())
+    data['by_service_type'] = Order.by_service_type(pid())
     cat_stats = Catalog.stats(pid())
     data['catalog_total'] = cat_stats['total']
     data['catalog_active'] = cat_stats['active']
