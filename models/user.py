@@ -80,6 +80,15 @@ class User:
         try: return User._all(conn, f"SELECT id, username, full_name, role, manager_id, pressing_id, created_at FROM users WHERE manager_id={P} AND role='employe' ORDER BY created_at DESC", (manager_id,))
         finally: conn.close()
     @staticmethod
+    def count_by_pressing(pressing_id):
+        """Nombre total d'utilisateurs (gérant + employés) pour ce pressing, utilisé
+        par le tableau de bord administrateur."""
+        conn=get_db()
+        try:
+            r = User._one(conn, f'SELECT COUNT(*) c FROM users WHERE pressing_id={P}', (pressing_id,))
+            return int((r or {}).get('c') or 0)
+        finally: conn.close()
+    @staticmethod
     def delete_employee(user_id, manager_id):
         conn=get_db()
         try:

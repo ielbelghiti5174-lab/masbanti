@@ -9,8 +9,12 @@
 <link rel="stylesheet" href="/static/css/main.css">
 <link rel="icon" type="image/x-icon" href="/static/images/favicon.ico">
 <link rel="shortcut icon" href="/static/images/favicon.ico">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 </head>
 <body>
+
+<!-- OVERLAY MOBILE (ferme la sidebar au tap en dehors) -->
+<div class="sidebar-overlay" onclick="document.body.classList.remove('open')"></div>
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
@@ -19,7 +23,7 @@
     <div><b id="tenantName">MASBANTI</b><small id="appTagline">Gestion professionnelle</small></div>
   </div>
   <nav>
-    <button class="active" onclick="showPage('dashboard')">
+    <button class="active gerant-only" onclick="showPage('dashboard')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
       <span data-t="dashboard">Dashboard</span></button>
     <button onclick="showPage('orders')">
@@ -74,18 +78,54 @@
 </header>
 
 <!-- DASHBOARD -->
-<section id="dashboard" class="page active">
+<section id="dashboard" class="page active gerant-only">
   <div id="alertBanners"></div>
+
+  <h2 data-t="kpi_orders">Commandes</h2>
   <div class="cards">
+    <div class="stat"><span data-t="total_orders">Total commandes</span><b id="statTotalOrders">0</b></div>
+    <div class="stat warn"><span data-t="pending_orders">En attente</span><b id="statPendingOrders">0</b></div>
+    <div class="stat ok"><span data-t="validated_orders">Validées</span><b id="statValidatedOrders">0</b></div>
+    <div class="stat alert"><span data-t="cancelled_orders">Annulées</span><b id="statCancelledOrders">0</b></div>
     <div class="stat"><span data-t="received">Reçues</span><b id="statReceived">0</b></div>
     <div class="stat warn"><span data-t="in_progress">En cours</span><b id="statInProgress">0</b></div>
     <div class="stat ok"><span data-t="ready">Prêtes</span><b id="statReady">0</b></div>
-    <div class="stat"><span data-t="completed">Retirées</span><b id="statCompleted">0</b></div>
     <div class="stat warn"><span data-t="reminders_30">Rappels 30j</span><b id="statRem30">0</b></div>
     <div class="stat alert"><span data-t="alerts_90">Alertes 90j</span><b id="statAlert90">0</b></div>
     <div class="stat ok"><span data-t="revenue_today">CA Aujourd'hui</span><b id="statRevDay">0 DH</b></div>
     <div class="stat ok"><span data-t="revenue_month">CA Mois</span><b id="statRevMonth">0 DH</b></div>
   </div>
+
+  <h2 data-t="kpi_catalog_users">Catalogue &amp; utilisateurs</h2>
+  <div class="cards">
+    <div class="stat"><span data-t="total_articles">Total articles</span><b id="statCatalogTotal">0</b></div>
+    <div class="stat alert"><span data-t="out_of_stock">Articles indisponibles</span><b id="statCatalogOut">0</b></div>
+    <div class="stat ok"><span data-t="total_users">Utilisateurs</span><b id="statUsersTotal">0</b></div>
+  </div>
+
+  <h2 data-t="evolution_title">Évolution des commandes</h2>
+  <div class="panel">
+    <div class="toolbar">
+      <select id="evoRange" onchange="renderEvolutionChart()">
+        <option value="daily" data-t="evo_daily">Par jour (14 derniers jours)</option>
+        <option value="weekly" data-t="evo_weekly">Par semaine (8 dernières semaines)</option>
+        <option value="monthly" data-t="evo_monthly">Par mois (12 derniers mois)</option>
+      </select>
+    </div>
+    <div class="chart-wrap"><canvas id="evolutionChart"></canvas></div>
+  </div>
+
+  <div class="dash-charts-grid">
+    <div class="panel">
+      <h3 data-t="status_distribution">Répartition des commandes par statut</h3>
+      <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3 data-t="revenue_chart">Chiffre d'affaires</h3>
+      <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+    </div>
+  </div>
+
   <h2 data-t="zone_board">Tableau des zones</h2>
   <div id="zoneBoard" class="zone-board"></div>
 </section>

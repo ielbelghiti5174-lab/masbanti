@@ -338,6 +338,61 @@ class Order:
             conn.close()
 
     @staticmethod
+    def evolution(pressing_id):
+        """Évolution du nombre de commandes créées, agrégée jour / semaine / mois.
+        Calculée en Python à partir de created_at pour rester compatible SQLite/Postgres,
+        en se basant uniquement sur les commandes réellement présentes en base."""
+        conn = get_db()
+        try:
+            rows = Order._all(conn, f'SELECT created_at FROM orders WHERE pressing_id={P}', (pressing_id,))
+        finally:
+            conn.close()
+
+        daily_counts, weekly_counts, monthly_counts = {}, {}, {}
+        for row in rows:
+            raw = row.get('created_at')
+            if not raw:
+                continue
+            s = str(raw)[:10]
+            try:
+                d = datetime.strptime(s, '%Y-%m-%d')
+            except ValueError:
+                continue
+            daily_counts[d.strftime('%Y-%m-%d')] = daily_counts.get(d.strftime('%Y-%m-%d'), 0) + 1
+            monday = d - timedelta(days=d.weekday())
+            weekly_counts[monday.strftime('%Y-%m-%d')] = weekly_counts.get(monday.strftime('%Y-%m-%d'), 0) + 1
+            monthly_counts[d.strftime('%Y-%m')] = monthly_counts.get(d.strftime('%Y-%m'), 0) + 1
+
+        today = datetime.now()
+
+        daily = []
+        for i in range(13, -1, -1):
+            day = today - timedelta(days=i)
+            key = day.strftime('%Y-%m-%d')
+            daily.append({'label': day.strftime('%d/%m'), 'count': daily_counts.get(key, 0)})
+
+        cur_monday = today - timedelta(days=today.weekday())
+        weekly = []
+        for i in range(7, -1, -1):
+            wk = cur_monday - timedelta(weeks=i)
+            key = wk.strftime('%Y-%m-%d')
+            weekly.append({'label': wk.strftime('%d/%m'), 'count': weekly_counts.get(key, 0)})
+
+        months_fr = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
+        monthly = []
+        y, m = today.year, today.month
+        for i in range(11, -1, -1):
+            mm = m - i
+            yy = y
+            while mm <= 0:
+                mm += 12
+                yy -= 1
+            key = f'{yy:04d}-{mm:02d}'
+            monthly.append({'label': months_fr[mm - 1], 'count': monthly_counts.get(key, 0)})
+
+        return {'daily': daily, 'weekly': weekly, 'monthly': monthly}
+
+    @staticmethod
     def list_by_status(pressing_id, status):
         return Order.list(pressing_id, status)
 

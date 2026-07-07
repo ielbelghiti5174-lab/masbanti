@@ -93,6 +93,30 @@ class Catalog:
         finally:
             conn.close()
 
+    @staticmethod
+    def stats(pressing_id):
+        """Statistiques du catalogue pour le tableau de bord : total d'articles
+        et articles désactivés (indisponibles à la vente, faute de notion de stock
+        dans ce modèle métier — un article "inactif" est le plus proche équivalent
+        réel d'un article en rupture)."""
+        conn = get_db()
+        try:
+            r = Catalog._one(conn, f'''
+                SELECT
+                    COUNT(*) total,
+                    SUM(CASE WHEN active=1 THEN 1 ELSE 0 END) active,
+                    SUM(CASE WHEN active=0 THEN 1 ELSE 0 END) inactive
+                FROM catalog_items WHERE pressing_id={P}
+            ''', (pressing_id,))
+            r = r or {}
+            return {
+                'total': int(r.get('total') or 0),
+                'active': int(r.get('active') or 0),
+                'inactive': int(r.get('inactive') or 0),
+            }
+        finally:
+            conn.close()
+
 
 def get_catalog_for_js():
     return {}

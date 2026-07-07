@@ -82,6 +82,14 @@ const TRANSLATIONS = {
     no_orders: 'Aucune commande.', no_employees: 'Aucun employé.', no_results: 'Aucun résultat.',
     manager: 'Gérant', employee: 'Employé',
     archive_to_history: '→ Historique', retard: 'Retard',
+    kpi_orders: 'Commandes', kpi_catalog_users: 'Catalogue & utilisateurs',
+    total_orders: 'Total commandes', pending_orders: 'En attente',
+    validated_orders: 'Validées', cancelled_orders: 'Annulées',
+    total_articles: 'Total articles', out_of_stock: 'Articles indisponibles',
+    total_users: 'Utilisateurs', evolution_title: 'Évolution des commandes',
+    evo_daily: 'Par jour (14 derniers jours)', evo_weekly: 'Par semaine (8 dernières semaines)',
+    evo_monthly: 'Par mois (12 derniers mois)', status_distribution: 'Répartition des commandes par statut',
+    revenue_chart: "Chiffre d'affaires", orders_count: 'Nombre de commandes',
   },
   ar: {
     dashboard: 'لوحة القيادة', orders: 'الطلبات', new_order: 'طلب جديد',
@@ -157,6 +165,14 @@ const TRANSLATIONS = {
     subtitle_app: 'إدارة المصابن، الكتالوج، المناطق والواتساب.',
     search_placeholder: 'ابحث عن طلب، عميل، رمز…',
     archive_to_history: '→ السجل', retard: 'تأخير',
+    kpi_orders: 'الطلبات', kpi_catalog_users: 'الكتالوج والمستخدمون',
+    total_orders: 'إجمالي الطلبات', pending_orders: 'قيد الانتظار',
+    validated_orders: 'مؤكدة', cancelled_orders: 'ملغاة',
+    total_articles: 'إجمالي المقالات', out_of_stock: 'مقالات غير متوفرة',
+    total_users: 'المستخدمون', evolution_title: 'تطور الطلبات',
+    evo_daily: 'يومياً (آخر 14 يوماً)', evo_weekly: 'أسبوعياً (آخر 8 أسابيع)',
+    evo_monthly: 'شهرياً (آخر 12 شهراً)', status_distribution: 'توزيع الطلبات حسب الحالة',
+    revenue_chart: 'رقم الأعمال', orders_count: 'عدد الطلبات',
   }
 };
 
@@ -200,6 +216,7 @@ function setLang(lang) {
   if ($('catalogList')) renderCatalogAdmin && renderCatalogAdmin();
   if ($('zoneBoard')) renderZoneBoard && renderZoneBoard();
   if ($('ordersList') && typeof loadOrders === 'function') loadOrders();
+  if (dashboardData && me && me.role === 'gerant') { renderEvolutionChart(); renderStatusChart(); renderRevenueChart(); }
   if (typeof me === 'object' && me.role) {
     if ($('userRole')) $('userRole').textContent = me.role === 'gerant' ? t('manager') : t('employee');
   }
@@ -219,6 +236,7 @@ function toggleTheme() {
   html.setAttribute('data-theme', isDark ? 'light' : 'dark');
   $('btnTheme').innerHTML = isDark ? ico('moon') : ico('sun');
   localStorage.setItem('pressing_theme', isDark ? 'light' : 'dark');
+  if (dashboardData && me && me.role === 'gerant') { renderEvolutionChart(); renderStatusChart(); renderRevenueChart(); }
 }
 
 // ---- UTILS ----
@@ -317,8 +335,13 @@ async function init() {
     $('tenantName').textContent = me.pressing_name || 'MASBANTI';
     document.querySelectorAll('.gerant-only').forEach(e => e.style.display = me.role === 'gerant' ? '' : 'none');
     setDates();
-    await Promise.all([loadCatalog(), loadZones(), loadDashboard(), loadOrders()]);
-    if (me.role !== 'gerant') showPage('orders');
+    // Le tableau de bord (et son API /api/dashboard) est réservé au gérant :
+    // un employé ne le charge jamais, évitant tout appel inutile (et refusé) côté serveur.
+    const tasks = [loadCatalog(), loadZones(), loadOrders()];
+    if (me.role === 'gerant') tasks.push(loadDashboard());
+    await Promise.all(tasks);
+    // Employé : jamais de Dashboard, on atterrit directement sur les Commandes.
+    showPage(me.role === 'gerant' ? 'dashboard' : 'orders');
   } catch (e) {
     location.href = '/login';
   }
@@ -342,6 +365,9 @@ const PAGE_TITLES = {
 };
 
 function showPage(p) {
+  // Garde-fou : un employé ne peut jamais atteindre le Dashboard, même en
+  // appelant showPage('dashboard') manuellement (ex. depuis la console).
+  if (p === 'dashboard' && me && me.role !== 'gerant') p = 'orders';
   document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
   const el = $(p);
   if (el) el.classList.add('active');
@@ -366,17 +392,40 @@ async function logout() {
 }
 
 // ---- DASHBOARD ----
+let dashboardData = null;
+let _charts = {};
+
+function chartColors() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    grid: dark ? 'rgba(255,255,255,.08)' : 'rgba(15,23,42,.06)',
+    text: dark ? '#93A4BC' : '#64748B',
+    primary: '#2563EB', accent: '#F97316', ok: '#10B981', warn: '#F59E0B', danger: '#EF4444', info: '#0EA5E9',
+  };
+}
+
+function destroyChart(id) { if (_charts[id]) { _charts[id].destroy(); delete _charts[id]; } }
+
 async function loadDashboard() {
+  // Réservé au gérant : côté serveur /api/dashboard répond 403 à un employé.
+  if (!me || me.role !== 'gerant') return;
   try {
     const d = await api('/api/dashboard');
+    dashboardData = d;
+    $('statTotalOrders').textContent = d.total || 0;
+    $('statPendingOrders').textContent = d.pending || 0;
+    $('statValidatedOrders').textContent = d.validated || 0;
+    $('statCancelledOrders').textContent = d.cancelled || 0;
     $('statReceived').textContent = d.received || 0;
     $('statInProgress').textContent = (d.in_progress || 0) + (d.washed || 0) + (d.ironed || 0);
     $('statReady').textContent = d.ready || 0;
-    $('statCompleted').textContent = d.completed || 0;
     $('statRem30').textContent = d.reminders_30 || 0;
     $('statAlert90').textContent = d.alerts_90 || 0;
     $('statRevDay').textContent = money(d.revenue_today);
     $('statRevMonth').textContent = money(d.revenue_month);
+    $('statCatalogTotal').textContent = d.catalog_total || 0;
+    $('statCatalogOut').textContent = d.catalog_out_of_stock || 0;
+    $('statUsersTotal').textContent = d.users_total || 0;
     // Alert banners
     const banners = $('alertBanners');
     let html = '';
@@ -384,7 +433,93 @@ async function loadDashboard() {
     if (d.reminders_30 > 0) html += `<div class="alert-banner warn">${ico('clock')} ${d.reminders_30} commande(s) prête(s) depuis plus de 30 jours. <button onclick="showPage('reminders')" style="margin-left:10px;border:0;background:transparent;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline">Voir</button></div>`;
     banners.innerHTML = html;
     renderZoneBoard();
+    renderEvolutionChart();
+    renderStatusChart();
+    renderRevenueChart();
   } catch (e) { toast('Erreur dashboard', 'error'); }
+}
+
+function renderEvolutionChart() {
+  if (!dashboardData || !dashboardData.evolution || typeof Chart === 'undefined') return;
+  const range = $('evoRange') ? $('evoRange').value : 'daily';
+  const series = dashboardData.evolution[range] || [];
+  const c = chartColors();
+  const ctx = $('evolutionChart');
+  if (!ctx) return;
+  destroyChart('evolution');
+  _charts.evolution = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: series.map(s => s.label),
+      datasets: [{
+        label: t('orders_count'),
+        data: series.map(s => s.count),
+        borderColor: c.primary, backgroundColor: 'rgba(37,99,235,.12)',
+        tension: .35, fill: true, pointRadius: 3, pointBackgroundColor: c.primary,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: c.text } },
+        y: { beginAtZero: true, ticks: { color: c.text, precision: 0 }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderStatusChart() {
+  if (!dashboardData || typeof Chart === 'undefined') return;
+  const c = chartColors();
+  const ctx = $('statusChart');
+  if (!ctx) return;
+  const d = dashboardData;
+  const labels = [t('received'), t('in_progress'), t('washed'), t('ironed'), t('ready'), t('completed'), t('cancelled')];
+  const values = [d.received || 0, d.in_progress || 0, d.washed || 0, d.ironed || 0, d.ready || 0, d.completed || 0, d.cancelled || 0];
+  destroyChart('status');
+  _charts.status = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: [c.info, c.warn, '#1D4ED8', '#3730A3', c.ok, '#059669', c.danger],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } }
+    }
+  });
+}
+
+function renderRevenueChart() {
+  if (!dashboardData || typeof Chart === 'undefined') return;
+  const c = chartColors();
+  const ctx = $('revenueChart');
+  if (!ctx) return;
+  const d = dashboardData;
+  destroyChart('revenue');
+  _charts.revenue = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: [t('revenue_today'), t('revenue_month')],
+      datasets: [{
+        data: [Number(d.revenue_today || 0), Number(d.revenue_month || 0)],
+        backgroundColor: [c.accent, c.primary], borderRadius: 8, maxBarThickness: 70,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: c.text } },
+        y: { beginAtZero: true, ticks: { color: c.text }, grid: { color: c.grid } }
+      }
+    }
+  });
 }
 
 // ---- CATALOG ----

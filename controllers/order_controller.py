@@ -32,9 +32,20 @@ def manager_id(): return uid() if session.get('role') == 'gerant' else session.g
 
 @orders_bp.route('/api/dashboard')
 def dashboard():
-    e = login_required()
+    # Le tableau de bord (statistiques, KPI, graphiques) est réservé au gérant.
+    # Un employé qui appellerait cette route directement (ex. via l'URL de l'API)
+    # reçoit un 403, exactement comme les autres routes de gestion.
+    e = gerant_required()
     if e: return e
-    return jsonify(Order.stats(pid()))
+    data = Order.stats(pid())
+    data['validated'] = data.get('completed', 0)
+    data['evolution'] = Order.evolution(pid())
+    cat_stats = Catalog.stats(pid())
+    data['catalog_total'] = cat_stats['total']
+    data['catalog_active'] = cat_stats['active']
+    data['catalog_out_of_stock'] = cat_stats['inactive']
+    data['users_total'] = User.count_by_pressing(pid())
+    return jsonify(data)
 
 @orders_bp.route('/api/service-types')
 def service_types():
