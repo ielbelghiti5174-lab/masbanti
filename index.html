@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MASBANTI — Gestion Pressing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+<link rel="icon" type="image/x-icon" href="/static/images/favicon.ico">
+<link rel="shortcut icon" href="/static/images/favicon.ico">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- OVERLAY MOBILE (ferme la sidebar au tap en dehors) -->
+<div class="sidebar-overlay" onclick="document.body.classList.remove('open')"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <img src="/static/images/logo.png" alt="Logo">
+    <div><b id="tenantName">MASBANTI</b><small id="appTagline">Gestion professionnelle</small></div>
+  </div>
+  <nav>
+    <button class="active gerant-only" onclick="showPage('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      <span data-t="dashboard">Dashboard</span></button>
+    <button onclick="showPage('orders')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+      <span data-t="orders">Commandes</span></button>
+    <button onclick="showPage('new')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span data-t="new_order">Nouvelle commande</span></button>
+    <button onclick="showPage('pickup')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 7.65-7.65M16 6l2 2M18 4l2 2"/></svg>
+      <span data-t="pickup">Retrait</span></button>
+    <button onclick="showPage('catalog')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L3 13V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><circle cx="8" cy="8" r="1.5"/></svg>
+      <span data-t="catalog">Catalogue</span></button>
+    <button onclick="showPage('zones')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span data-t="zones">Zones</span></button>
+    <button onclick="showPage('employees')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span data-t="employees">Employés</span></button>
+    <button onclick="showPage('history')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+      <span data-t="history">Historique</span></button>
+    <button onclick="showPage('reminders')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span data-t="reminders">Rappels</span></button>
+    <button onclick="showPage('settings')" class="gerant-only">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Paramètres</span></button>
+  </nav>
+  <div class="sidebar-controls">
+    <button id="btnFr" class="active" onclick="setLang('fr')">FR</button>
+    <button id="btnAr" onclick="setLang('ar')">عربي</button>
+    <button id="btnTheme" onclick="toggleTheme()" aria-label="Thème"></button>
+  </div>
+  <div class="user">
+    <span id="userName">...</span><small id="userRole"></small>
+    <button onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+      <span data-t="logout">Déconnexion</span></button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main>
+<header>
+  <button class="mobile-btn" onclick="document.body.classList.toggle('open')" aria-label="Menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div><h1 id="pageTitle">Dashboard</h1><p id="pageSubtitle" data-t="subtitle_app">Gestion multi-pressing, catalogue, zones et WhatsApp.</p></div>
+  <input id="globalSearch" data-t-placeholder="search_placeholder" placeholder="Rechercher commande, client, code…" oninput="searchOrders(this.value)">
+</header>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page active gerant-only">
+  <div id="alertBanners"></div>
+
+  <h2 data-t="kpi_orders">Commandes</h2>
+  <div class="cards">
+    <div class="stat"><span data-t="total_orders">Total commandes</span><b id="statTotalOrders">0</b></div>
+    <div class="stat warn"><span data-t="pending_orders">En attente</span><b id="statPendingOrders">0</b></div>
+    <div class="stat ok"><span data-t="validated_orders">Validées</span><b id="statValidatedOrders">0</b></div>
+    <div class="stat alert"><span data-t="cancelled_orders">Annulées</span><b id="statCancelledOrders">0</b></div>
+    <div class="stat"><span data-t="received">Reçues</span><b id="statReceived">0</b></div>
+    <div class="stat warn"><span data-t="in_progress">En cours</span><b id="statInProgress">0</b></div>
+    <div class="stat ok"><span data-t="ready">Prêtes</span><b id="statReady">0</b></div>
+    <div class="stat warn"><span data-t="reminders_30">Rappels 30j</span><b id="statRem30">0</b></div>
+    <div class="stat alert"><span data-t="alerts_90">Alertes 90j</span><b id="statAlert90">0</b></div>
+    <div class="stat ok"><span data-t="revenue_today">CA Aujourd'hui</span><b id="statRevDay">0 DH</b></div>
+    <div class="stat ok"><span data-t="revenue_month">CA Mois</span><b id="statRevMonth">0 DH</b></div>
+  </div>
+
+  <h2 data-t="kpi_catalog_users">Catalogue &amp; utilisateurs</h2>
+  <div class="cards">
+    <div class="stat"><span data-t="total_articles">Total articles</span><b id="statCatalogTotal">0</b></div>
+    <div class="stat alert"><span data-t="out_of_stock">Articles indisponibles</span><b id="statCatalogOut">0</b></div>
+    <div class="stat ok"><span data-t="total_users">Utilisateurs</span><b id="statUsersTotal">0</b></div>
+  </div>
+
+  <h2 data-t="evolution_title">Évolution des commandes</h2>
+  <div class="panel">
+    <div class="toolbar">
+      <select id="evoRange" onchange="renderEvolutionChart()">
+        <option value="daily" data-t="evo_daily">Par jour (14 derniers jours)</option>
+        <option value="weekly" data-t="evo_weekly">Par semaine (8 dernières semaines)</option>
+        <option value="monthly" data-t="evo_monthly">Par mois (12 derniers mois)</option>
+      </select>
+    </div>
+    <div class="chart-wrap"><canvas id="evolutionChart"></canvas></div>
+  </div>
+
+  <div class="dash-charts-grid">
+    <div class="panel">
+      <h3 data-t="status_distribution">Répartition des commandes par statut</h3>
+      <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3 data-t="revenue_chart">Chiffre d'affaires</h3>
+      <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+    </div>
+  </div>
+
+  <h2 data-t="zone_board">Tableau des zones</h2>
+  <div id="zoneBoard" class="zone-board"></div>
+</section>
+
+<!-- ORDERS LIST -->
+<section id="orders" class="page">
+  <div class="toolbar">
+    <select id="statusFilter" onchange="loadOrders()">
+      <option value="active" data-t="all_active">En cours (toutes)</option>
+      <option value="received" data-t="received">Reçues</option>
+      <option value="in_progress" data-t="in_progress">Lavage</option>
+      <option value="washed" data-t="washed">Séchage</option>
+      <option value="ironed" data-t="ironed">Repassage</option>
+      <option value="quality_check" data-t="quality_check">Contrôle qualité</option>
+      <option value="ready" data-t="ready">Prêtes (Stockage)</option>
+      <option value="delivery" data-t="delivery">Livraison</option>
+    </select>
+    <button onclick="loadOrders()" class="btn-info" data-t="refresh">Actualiser</button>
+  </div>
+  <div id="ordersList" class="grid"></div>
+</section>
+
+<!-- NEW ORDER / RÉCEPTION -->
+<section id="new" class="page">
+  <div class="reception">
+
+    <!-- Colonne 1 : Catégories -->
+    <div class="reception-col">
+      <div class="col-head"><span data-t="categories">Catégories</span></div>
+      <div id="catalogCategories" class="cat-list"></div>
+    </div>
+
+    <!-- Colonne 2 : Articles -->
+    <div class="reception-col">
+      <div class="col-head">
+        <span data-t="articles">Articles</span>
+      </div>
+      <div class="search-row" style="padding-top:12px">
+        <input id="catalogSearch" placeholder="Filtrer les articles…" oninput="filterCatalog(this.value)">
+      </div>
+      <div id="catalogPicker" class="catalog-grid"></div>
+      <div class="manual-add">
+        <b><span data-t="add_article">Ajouter un article manuellement</span></b>
+        <div class="form-grid" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr">
+          <label><span data-t="article_name">Nom de l'article</span><input id="nc_manual_name" placeholder="Ex: Chemise"></label>
+          <label><span data-t="quantity">Quantité</span><input id="nc_manual_qty" type="number" min="1" value="1"></label>
+          <label><span data-t="unit_price">Prix unitaire (DH)</span><input id="nc_manual_price" type="number" min="0" step="0.5" placeholder="0"></label>
+        </div>
+        <button type="button" onclick="addManualItem()" class="primary" style="margin-top:4px"><span data-t="add">Ajouter</span></button>
+      </div>
+    </div>
+
+    <!-- Colonne 3 : Dépôt -->
+    <div class="reception-col deposit">
+      <div class="col-head">
+        <span data-t="deposit">Dépôt</span>
+        <button type="button" onclick="clearSelected()" class="more-toggle" style="color:var(--danger)" data-t="clear">Vider</button>
+      </div>
+      <div class="deposit-body">
+        <div class="deposit-fields">
+          <label><span data-t="customer_name">Nom du client</span> *<input required id="nc_name" placeholder="Ahmed Benali"></label>
+          <label><span data-t="customer_phone">Téléphone</span> *<input required id="nc_phone" placeholder="06xxxxxxxx"></label>
+          <label><span data-t="service_type">Type de service</span> *
+            <select id="nc_service" required>
+              <option value="lavage">Lavage</option>
+              <option value="repassage">Repassage</option>
+              <option value="lavage_repassage" selected>Lavage + Repassage</option>
+              <option value="teinture">Teinture</option>
+              <option value="nettoyage_sec">Nettoyage à sec</option>
+              <option value="retouche">Retouche</option>
+              <option value="autre">Autre</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="selected deposit-items" id="selectedItems"></div>
+
+        <div class="deposit-total">
+          <span data-t="total_order">Total</span>
+          <span id="nc_total_display">0 DH</span>
+        </div>
+
+        <div class="deposit-fields">
+          <label><span data-t="deposit_date">Date de dépôt</span> *<input type="date" required id="nc_deposit"></label>
+          <label><span data-t="expected_date">Date prévue</span> *<input type="date" required id="nc_pickup"></label>
+        </div>
+
+        <button type="button" class="more-toggle" onclick="document.getElementById('moreFields').classList.toggle('hidden');this.querySelector('span').textContent=document.getElementById('moreFields').classList.contains('hidden')?'+ Plus d\u2019options':'\u2212 Moins d\u2019options'">
+          <span data-t="more_options">+ Plus d'options</span>
+        </button>
+        <div id="moreFields" class="hidden deposit-fields">
+          <label><span data-t="zone">Zone</span><select id="nc_zone"><option value="">Non localisée</option></select></label>
+          <label><span data-t="auth_person">Personne autorisée</span><input id="nc_authname" placeholder="Nom"></label>
+          <label><span data-t="auth_relation">Lien avec client</span><input id="nc_authrel" placeholder="Ex: conjoint, fils…"></label>
+          <label><span data-t="notes">Notes</span><input id="nc_notes" placeholder="Remarques éventuelles"></label>
+        </div>
+
+        <button class="primary" style="width:100%;justify-content:center;padding:14px" onclick="createOrder()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <span data-t="create_order">Valider le dépôt</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PICKUP / RETRAIT -->
+<section id="pickup" class="page">
+  <div class="panel">
+    <h2 data-t="pickup_title">Retrait de commande</h2>
+    <p class="muted" data-t="pickup_desc">Entrez le code unique pour retrouver et remettre une commande.</p>
+    <div class="pickup-search">
+      <input id="pickupCode" placeholder="CODE" maxlength="10" oninput="this.value=this.value.toUpperCase()" style="font-size:20px;text-align:center;letter-spacing:3px;text-transform:uppercase;padding:16px">
+      <br><br>
+      <button class="primary" style="width:100%;justify-content:center" onclick="lookupPickup()" data-t="search">Rechercher</button>
+    </div>
+    <div id="pickupResult" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<!-- CATALOG MANAGEMENT -->
+<section id="catalog" class="page gerant-only">
+  <div class="panel">
+    <h2 data-t="catalog_manage">Gestion du catalogue</h2>
+    <div class="form-grid">
+      <label><span data-t="name_fr">Nom (fr)</span><input id="catName" placeholder="Chemise"></label>
+      <label><span data-t="name_ar">Nom (ar)</span><input id="catAr" placeholder="قميص" dir="auto"></label>
+      <label><span data-t="category">Catégorie</span>
+        <select id="catCategory">
+          <option>Vêtements</option><option>Traditionnel</option><option>Linge</option><option>Divers</option>
+        </select>
+      </label>
+      <label><span data-t="price">Prix (DH)</span><input id="catPrice" type="number" min="0" placeholder="0"></label>
+      <label><span data-t="photo_url">Photo (URL, optionnel)</span><input id="catPhoto" placeholder="https://… (sinon icône auto)"></label>
+      <label><span data-t="photo_upload">Ou téléverser une photo</span><input id="catPhotoFile" type="file" accept="image/*"></label>
+      <label><span data-t="description">Description</span><input id="catDesc" placeholder="Description courte"></label>
+    </div>
+    <button onclick="saveCatalogItem()" class="primary" data-t="add_item">Ajouter article</button>
+    <div id="catalogList" class="catalog-grid" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<!-- ZONES -->
+<section id="zones" class="page gerant-only">
+  <div class="panel">
+    <h2 data-t="zones_manage">Gestion des zones</h2>
+    <div class="form-grid">
+      <label><span data-t="zone_name">Nom</span><input id="zoneName" placeholder="Ex: Lavage"></label>
+      <label><span data-t="zone_desc">Description</span><input id="zoneDesc" placeholder="Description"></label>
+      <label><span data-t="color">Couleur</span><input id="zoneColor" type="color" value="#2563EB"></label>
+    </div>
+    <button onclick="saveZone()" class="primary" data-t="add_zone">Ajouter zone</button>
+    <div id="zonesList" class="zone-board" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<!-- EMPLOYEES -->
+<section id="employees" class="page gerant-only">
+  <div class="panel">
+    <h2 data-t="employees_manage">Gestion des employés</h2>
+    <div class="form-grid">
+      <label><span data-t="full_name">Nom complet</span><input id="empName" placeholder="Mohamed Alami"></label>
+      <label><span data-t="username">Identifiant</span><input id="empUser" placeholder="m.alami"></label>
+      <label><span data-t="password">Mot de passe</span><input id="empPwd" type="password" placeholder="••••••"></label>
+    </div>
+    <button onclick="createEmployee()" class="primary" data-t="create_employee">Créer employé</button>
+    <div id="employeesList" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="page gerant-only">
+  <div class="panel">
+    <h2 data-t="history_title">Historique complet</h2>
+    <div class="form-grid" style="margin-bottom:16px">
+      <label><span data-t="date_from">Du</span><input type="date" id="histDateFrom"></label>
+      <label><span data-t="date_to">Au</span><input type="date" id="histDateTo"></label>
+      <label><span data-t="customer">Client / Tel</span><input id="histCustomer" placeholder="Nom ou téléphone"></label>
+      <label><span data-t="status">Statut</span>
+        <select id="histStatus">
+          <option value="all" data-t="all">Tous</option>
+          <option value="received">Reçues</option>
+          <option value="ready">Prêtes</option>
+          <option value="picked_up">Retirées</option>
+          <option value="cancelled">Annulées</option>
+        </select>
+      </label>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <button onclick="loadHistory()" class="primary" data-t="search">Rechercher</button>
+      <button onclick="exportHistoryPDF()" class="btn-info"><span data-t="export_pdf">Export PDF</span></button>
+      <button onclick="exportHistoryExcel()" class="btn-success"><span data-t="export_excel">Export Excel</span></button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="history-table" id="historyTable">
+        <thead><tr>
+          <th data-t="order_num">N° Commande</th>
+          <th data-t="customer_name">Client</th>
+          <th data-t="phone">Téléphone</th>
+          <th data-t="service_type">Service</th>
+          <th data-t="deposit_date">Dépôt</th>
+          <th data-t="ready_date">Prêt</th>
+          <th data-t="pickup_date">Retrait</th>
+          <th data-t="amount">Montant</th>
+          <th data-t="code">Code</th>
+          <th data-t="status">Statut</th>
+        </tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- REMINDERS -->
+<section id="reminders" class="page gerant-only">
+  <div class="panel">
+    <h2 data-t="reminders_title">Rappels & Alertes</h2>
+    <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+      <button onclick="loadReminders(30)" class="btn-info"><span data-t="reminders_30">Rappels +30 jours</span></button>
+      <button onclick="loadReminders(90)" class="btn-danger"><span data-t="alerts_90">Alertes +90 jours</span></button>
+    </div>
+    <div id="remindersList"></div>
+  </div>
+</section>
+
+<section id="settings" class="page gerant-only">
+  <div class="panel">
+    <h2>⚙️ Paramètres — Modèles WhatsApp</h2>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">
+      Personnalisez les textes des messages WhatsApp envoyés à vos clients. Vous pouvez modifier les versions française et arabe indépendamment. Les modifications sont enregistrées dans la base de données.
+    </p>
+    <div id="waSettingsContainer">
+      <p class="muted" style="text-align:center;padding:30px">Chargement des modèles…</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ORDER DETAIL MODAL -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('orderModal')" aria-label="Fermer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="modalTitle">Détail commande</h2>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/static/js/app.js"></script>
+<style>.hidden{display:none!important}</style>
+</body>
+</html>
