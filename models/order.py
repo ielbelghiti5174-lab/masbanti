@@ -339,24 +339,29 @@ class Order:
 
     @staticmethod
     def by_service_type(pressing_id):
-        """Répartition des commandes par type de service (lavage, repassage, ...)."""
+        """Répartition de TOUTES les commandes par type de service (lavage, repassage, ...),
+        y compris les commandes archivées/récupérées/annulées : on veut le volume réel
+        par type de service, pas seulement les commandes encore actives.
+        Toutes les catégories connues sont renvoyées, même à 0, pour un graphique complet."""
         conn = get_db()
         try:
             rows = Order._all(conn, f'''
                 SELECT COALESCE(service_type, 'autre') service_type, COUNT(*) count
                 FROM orders
-                WHERE pressing_id={P} AND COALESCE(archived,0)=0
+                WHERE pressing_id={P}
                 GROUP BY COALESCE(service_type, 'autre')
-                ORDER BY count DESC
             ''', (pressing_id,))
-            return [
-                {
-                    'service_type': r['service_type'],
-                    'label': SERVICE_TYPES.get(r['service_type'], r['service_type']),
-                    'count': r['count']
-                }
-                for r in rows
+            counts = {r['service_type']: r['count'] for r in rows}
+            result = [
+                {'service_type': key, 'label': label, 'count': counts.get(key, 0)}
+                for key, label in SERVICE_TYPES.items()
             ]
+            # Au cas où une commande aurait un service_type hors de la liste connue
+            for key, count in counts.items():
+                if key not in SERVICE_TYPES:
+                    result.append({'service_type': key, 'label': key, 'count': count})
+            result.sort(key=lambda x: x['count'], reverse=True)
+            return result
         finally:
             conn.close()
 
